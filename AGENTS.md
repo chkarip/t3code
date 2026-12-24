@@ -2,6 +2,14 @@
 
 Project mode: personal
 
+## Syncing this fork
+
+When Chris asks to sync the T3 fork, fetch and merge `upstream/main` into local `main`, then push to `origin/main` and rebuild the app with the local customizations. Matching `origin/main` alone does not mean the fork is current.
+
+Preserve the fork's customizations when resolving conflicts. Back up any unpublished local edits, keep them out of the push, and restore them before rebuilding. Verify that the fetched upstream commit is included in the pushed branch and that the build succeeds.
+
+For routine upstream syncs, skip `vp run check:changed`, formatting, lint, type checks, and tests unless Chris asks for them. This exception takes precedence over the pre-push checks below. The usual checks still apply to development work.
+
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 
 You can think of T3 Code as an open source "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.
