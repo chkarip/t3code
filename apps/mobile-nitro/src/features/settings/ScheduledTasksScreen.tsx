@@ -16,6 +16,7 @@ import { weekdayShortLabel } from "@t3tools/client-runtime/weekday-label";
 import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import {
   SCHEDULED_TASK_TEMPLATES,
+  scheduledTaskGateScriptExample,
   type ScheduledTaskTemplate,
 } from "@t3tools/client-runtime/scheduled-task-templates";
 import { scheduledTaskWorktreeBaseRef } from "@t3tools/client-runtime/scheduled-task-worktree";
@@ -59,6 +60,7 @@ import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { m as mNow, type MessageResolver, useLocale, useMessages } from "../../i18n/messages.ts";
+import { useEnvironmentSymbol } from "../../state/environmentSymbol.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentSession, serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
@@ -757,12 +759,15 @@ function ScheduledTaskEditor(props: {
       { reportFailure: false },
     );
     setSaving(false);
+    submissionPending.current = false;
     if (result._tag === "Failure") {
-      submissionPending.current = false;
       alertFailure(m(msg("Could not save task")), result);
       return;
     }
-    navigation.goBack();
+    if (navigation.isFocused()) navigation.goBack();
+    // A covered editor now edits the task it created, so saving again does not create another.
+    else if (task === null)
+      navigation.setParams({ environmentId: currentEnvId, taskId: result.value.task.id });
   };
 
   const scheduleOptions = [
@@ -806,6 +811,7 @@ function ScheduledTaskEditor(props: {
               ),
             );
 
+  const symbolOf = useEnvironmentSymbol();
   return (
     <SettingsPage lazy>
       {canOperate ? null : (
@@ -829,6 +835,7 @@ function ScheduledTaskEditor(props: {
                   items={targets.map((target) => ({
                     id: target.environmentId,
                     title: target.label,
+                    systemImage: symbolOf(target.environmentId),
                     group: "env",
                     on: target.environmentId === environmentId,
                   }))}
@@ -1322,8 +1329,7 @@ function ScheduledTaskEditor(props: {
             <FormField
               key={base.gateScript}
               label={m(msg("Gate script (optional)"))}
-              // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
-              placeholder='test -n "$(git status --porcelain)"'
+              placeholder={scheduledTaskGateScriptExample(config.environment.platform.os)}
               defaultValue={draft.gateScript}
               disabled={disabled}
               onChange={(gateScript) => updateDraft((current) => ({ ...current, gateScript }))}
